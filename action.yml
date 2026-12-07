@@ -1,0 +1,90 @@
+name: "Burnrate fee gate"
+description: "Run Soroban tests that record resource usage, compare them to a committed baseline and fail on fee regressions."
+author: "burnrate667"
+branding:
+  icon: "trending-up"
+  color: "orange"
+
+inputs:
+  test-command:
+    description: "Command that runs your tests and writes measurements with burnrate::record."
+    required: false
+    default: "cargo test"
+  working-directory:
+    description: "Directory in which to run the commands."
+    required: false
+    default: "."
+  baseline:
+    description: "Path to the committed baseline file."
+    required: false
+    default: ".burnrate/baseline.json"
+  measurements:
+    description: "Directory the tests write measurements to."
+    required: false
+    default: "target/burnrate"
+  thresholds:
+    description: "Comma separated limits, e.g. cpu:+5%,fee:+10%,write_bytes:+0."
+    required: false
+    default: "cpu:+5%,fee:+10%"
+  fail-on-missing:
+    description: "Also fail when a baseline scenario was not measured."
+    required: false
+    default: "false"
+  comment:
+    description: "Post or update a sticky pull request comment with the report."
+    required: false
+    default: "true"
+  update-baseline:
+    description: "On the default branch, open a pull request that refreshes the baseline."
+    required: false
+    default: "false"
+  burnrate-install:
+    description: "How to get the burnrate binary: 'cargo' installs from burnrate-source, 'path' uses burnrate already on PATH."
+    required: false
+    default: "cargo"
+  burnrate-source:
+    description: "Git URL passed to cargo install --git when burnrate-install is 'cargo'."
+    required: false
+    default: "https://github.com/burnrate667/burnrate-cli"
+  burnrate-ref:
+    description: "Git tag, branch or commit of burnrate-source to install."
+    required: false
+    default: "main"
+  github-token:
+    description: "Token used to post comments and open baseline PRs (needs pull-requests: write, contents: write for baseline updates)."
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  regressed:
+    description: "'true' when a threshold was exceeded."
+    value: ${{ steps.run.outputs.regressed }}
+  report-path:
+    description: "Path of the Markdown report."
+    value: ${{ steps.run.outputs.report-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Burnrate
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BURNRATE_TEST_COMMAND: ${{ inputs.test-command }}
+        BURNRATE_BASELINE: ${{ inputs.baseline }}
+        BURNRATE_MEASUREMENTS: ${{ inputs.measurements }}
+        BURNRATE_THRESHOLDS: ${{ inputs.thresholds }}
+        BURNRATE_FAIL_ON_MISSING: ${{ inputs.fail-on-missing }}
+        BURNRATE_COMMENT: ${{ inputs.comment }}
+        BURNRATE_UPDATE_BASELINE: ${{ inputs.update-baseline }}
+        BURNRATE_INSTALL: ${{ inputs.burnrate-install }}
+        BURNRATE_SOURCE: ${{ inputs.burnrate-source }}
+        BURNRATE_REF: ${{ inputs.burnrate-ref }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        BURNRATE_EVENT_NAME: ${{ github.event_name }}
+        BURNRATE_PR_NUMBER: ${{ github.event.pull_request.number }}
+        BURNRATE_REPOSITORY: ${{ github.repository }}
+        BURNRATE_REF_NAME: ${{ github.ref_name }}
+        BURNRATE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: bash "${{ github.action_path }}/scripts/run.sh"
