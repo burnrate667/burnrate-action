@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: bash -n scripts/run.sh test/run.test.sh
+      - name: Lint shell scripts
+        run: shellcheck scripts/run.sh test/run.test.sh
+      - name: Check that the YAML files parse
+        run: |
+          python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' \
+            action.yml examples/fee-gate.yml
+      - name: Test the gate script
+        run: bash test/run.test.sh
+      - name: Prepare a local CLI fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '%s\n' '#!/bin/sh' 'echo "# Smoke test report"' > "$RUNNER_TEMP/bin/burnrate"
+          chmod +x "$RUNNER_TEMP/bin/burnrate"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: ./
+        id: gate
+        with:
+          burnrate-install: path
+          test-command: mkdir -p "$BURNRATE_DIR" && printf '{}' > "$BURNRATE_DIR/smoke.json"
+          comment: 'false'
+      - name: Verify the composite outputs
+        env:
+          REGRESSED: ${{ steps.gate.outputs.regressed }}
+          REPORT: ${{ steps.gate.outputs.report-path }}
+        run: |
+          test "$REGRESSED" = false
+          grep -Fx '# Smoke test report' "$REPORT"

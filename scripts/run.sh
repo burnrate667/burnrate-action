@@ -29,7 +29,8 @@ esac
 export BURNRATE_DIR="${BURNRATE_MEASUREMENTS}"
 rm -f "${BURNRATE_MEASUREMENTS}"/*.json
 log "running tests: ${BURNRATE_TEST_COMMAND}"
-bash -c "${BURNRATE_TEST_COMMAND}" || { log "test command failed"; exit 1; }
+env -u GH_TOKEN -u GITHUB_TOKEN bash -c "${BURNRATE_TEST_COMMAND}" \
+  || { log "test command failed"; exit 1; }
 
 # 3. Compare. Without a baseline, only report what was measured.
 if [ ! -f "${BURNRATE_BASELINE}" ]; then
@@ -68,15 +69,18 @@ fi
 if [ "${BURNRATE_UPDATE_BASELINE:-false}" = "true" ] \
    && [ "${BURNRATE_EVENT_NAME:-}" = "push" ] \
    && [ "${BURNRATE_REF_NAME:-}" = "${BURNRATE_DEFAULT_BRANCH:-main}" ]; then
-  burnrate baseline --from "${BURNRATE_MEASUREMENTS}" --out "${BURNRATE_BASELINE}"
+  burnrate baseline --from "${BURNRATE_MEASUREMENTS}" --out "${BURNRATE_BASELINE}" \
+    || { log "could not refresh baseline"; exit 2; }
   if ! git diff --quiet -- "${BURNRATE_BASELINE}"; then
     branch="burnrate/update-baseline"
-    git config user.name "github-actions[bot]"
-    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-    git checkout -B "${branch}"
-    git add "${BURNRATE_BASELINE}"
-    git commit -m "chore: update burnrate baseline"
-    git push --force origin "${branch}"
+    expected="$(git ls-remote --heads origin "refs/heads/${branch}")" || exit 2
+    expected="${expected%%$'\t'*}"
+    git checkout -B "${branch}" || exit 2
+    git --literal-pathspecs add -- "${BURNRATE_BASELINE}" || exit 2
+    git -c user.name='github-actions[bot]' \
+      -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+      commit -m "chore: update burnrate baseline" || exit 2
+    git push --force-with-lease="refs/heads/${branch}:${expected}" origin "${branch}" || exit 2
     gh pr create --base "${BURNRATE_REF_NAME}" --head "${branch}" \
       --title "chore: update burnrate baseline" \
       --body "Automated baseline refresh from Burnrate." 2>/dev/null \

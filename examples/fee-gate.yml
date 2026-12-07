@@ -1,0 +1,22 @@
+# Copy to .github/workflows/fee-gate.yml in your contract repository.
+name: Fee gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # only needed for update-baseline; use "read" otherwise
+  pull-requests: write
+
+jobs:
+  burnrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: burnrate667/ballast-action@main # pin a commit SHA in real use
+        with:
+          test-command: cargo test
+          thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
+          update-baseline: true
