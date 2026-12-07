@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check shell syntax
-        run: bash -n scripts/run.sh test/run.test.sh
+        run: |
+          bash -n scripts/run.sh
+          bash -n test/run.test.sh
       - name: Lint shell scripts
         run: shellcheck scripts/run.sh test/run.test.sh
       - name: Check that the YAML files parse

@@ -42,9 +42,11 @@ mkdir -p "$tmp/work/m"
 echo stale > "$tmp/work/m/old.json"
 echo keep > "$tmp/work/m/notes.txt"
 run >/dev/null
-[ -e "$tmp/work/m/old.json" ]; check "stale measurements removed" "$?" 1
-[ -e "$tmp/work/m/notes.txt" ]; check "other files kept" "$?" 0
+check "stale measurements removed" "$(if [ -e "$tmp/work/m/old.json" ]; then echo present; fi)" ""
+check "other files kept" "$(if [ -e "$tmp/work/m/notes.txt" ]; then echo present; fi)" present
 # The test command must see the same absolute directory the script reads.
 check "tests receive an absolute BURNRATE_DIR" \
-  "$(TEST_CMD='[ "$BURNRATE_DIR" = "$(pwd)/m" ]' run)" 0
+  "$(TEST_CMD="[ \"\$BURNRATE_DIR\" = \"\$(pwd)/m\" ]" run)" 0
+check "test commands do not inherit publishing credentials" \
+  "$(GH_TOKEN=fixture GITHUB_TOKEN=fixture TEST_CMD="[ -z \"\${GH_TOKEN:-}\${GITHUB_TOKEN:-}\" ]" run)" 0
 exit $fail
