@@ -86,8 +86,8 @@ Written for `ubuntu-latest`.
 
 ## Current limitations
 
-- The gate script is tested locally with a stub CLI. The action has **not yet been run on GitHub
-  Actions**, so installation, commenting and baseline pull requests are unverified.
+- CI runs the composite action with a stub CLI and verifies its report and status output. CLI
+  installation, pull request comments, and baseline refresh require the permissions described above.
 - The CLI is compiled on every run unless you cache `~/.cargo` or use `burnrate-install: path`.
 - Pull requests from forks get a read-only token, so the comment is skipped with a warning.
 
