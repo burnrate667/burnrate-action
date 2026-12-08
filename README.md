@@ -1,6 +1,13 @@
 # Burnrate Action
 
-Fail a pull request when a Soroban contract change makes calls more expensive.
+[![CI](https://github.com/burnrate667/ballast-action/actions/workflows/ci.yml/badge.svg)](https://github.com/burnrate667/ballast-action/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+**Fail a pull request when a Soroban contract change makes calls more expensive.**
+
+[Burnrate CLI](https://github.com/burnrate667/burnrate-cli) ·
+[Documentation](https://github.com/burnrate667/burnrate-cli/blob/main/docs/README.md) ·
+[Wave issues](docs/wave-issues.md)
 
 > The repository is currently named `ballast-action`; it is the Burnrate action and is due to be
 > renamed `burnrate-action`. Examples below use the current name.
@@ -34,6 +41,8 @@ It wraps the [`burnrate` CLI](https://github.com/burnrate667/burnrate-cli).
 
    steps:
      - uses: actions/checkout@v4
+       with:
+         persist-credentials: false
      - uses: burnrate667/ballast-action@main
        with:
          test-command: cargo test
@@ -86,8 +95,9 @@ Written for `ubuntu-latest`.
 
 ## Current limitations
 
-- CI runs the composite action with a stub CLI and verifies its report and status output. CLI
-  installation, pull request comments, and baseline refresh require the permissions described above.
+- CI tests the script with a stub CLI, and an `end-to-end` job runs the action with the real CLI on
+  the CLI repository's example contract (no baseline, unchanged code passes, deliberate regression
+  fails). The pull request comment and the baseline pull request are not exercised in CI yet.
 - The CLI is compiled on every run unless you cache `~/.cargo` or use `burnrate-install: path`.
 - Pull requests from forks get a read-only token, so the comment is skipped with a warning.
 
@@ -95,11 +105,24 @@ Written for `ubuntu-latest`.
 
 `test-command` is executed as shell code: set it only from your own workflow file, never from pull
 request titles, branch names or other untrusted text. Do not use `pull_request_target` to run untrusted
-contract code. See [SECURITY.md](SECURITY.md).
+contract code. The action removes `GH_TOKEN` and `GITHUB_TOKEN` from your test command's environment;
+also set `persist-credentials: false` on `actions/checkout` in pull request jobs, and run
+`update-baseline` in a separate `push` job, as [`examples/fee-gate.yml`](examples/fee-gate.yml) does.
+Not audited. See [SECURITY.md](SECURITY.md).
+
+## Maintainer
+
+| Name | GitHub |
+|---|---|
+| Adeniyi Eniola | [@Ennyblack](https://github.com/Ennyblack) |
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the issue backlog in [docs/ISSUES.md](docs/ISSUES.md).
+This action takes part in the [Stellar Wave](https://www.drips.network/wave/stellar) program on Drips.
+Pick an issue labelled `Stellar Wave`, comment to be assigned, and read [CONTRIBUTING.md](CONTRIBUTING.md).
+The planned issues are in [docs/wave-issues.md](docs/wave-issues.md).
+
+[![Contributors](https://contrib.rocks/image?repo=burnrate667/ballast-action)](https://github.com/burnrate667/ballast-action/graphs/contributors)
 
 ## License
 
