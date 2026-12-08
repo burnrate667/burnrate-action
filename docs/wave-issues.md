@@ -90,22 +90,3 @@ checked on a real Windows runner.
 ### Tech Stack
 
 GitHub Actions matrix, Bash.
-
-## docs: rename references after the repository becomes burnrate-action
-
-Labels: Stellar Wave, complexity: trivial, type: docs
-
-### Summary
-
-The repository is named `ballast-action`, a name that belongs to another project. After a maintainer
-renames it to `burnrate-action` on GitHub, every reference must follow.
-
-### Acceptance Criteria
-
-- [ ] No `ballast-action` reference remains in this repository or in `burnrate-cli` (README, docs,
-      examples, `action.yml`).
-- [ ] Examples use `burnrate667/burnrate-action`.
-
-### Tech Stack
-
-Markdown, YAML.

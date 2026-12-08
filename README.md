@@ -1,6 +1,6 @@
 # Burnrate Action
 
-[![CI](https://github.com/burnrate667/ballast-action/actions/workflows/ci.yml/badge.svg)](https://github.com/burnrate667/ballast-action/actions/workflows/ci.yml)
+[![CI](https://github.com/burnrate667/burnrate-action/actions/workflows/ci.yml/badge.svg)](https://github.com/burnrate667/burnrate-action/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Fail a pull request when a Soroban contract change makes calls more expensive.**
@@ -8,9 +8,6 @@
 [Burnrate CLI](https://github.com/burnrate667/burnrate-cli) ·
 [Documentation](https://github.com/burnrate667/burnrate-cli/blob/main/docs/README.md) ·
 [Wave issues](docs/wave-issues.md)
-
-> The repository is currently named `ballast-action`; it is the Burnrate action and is due to be
-> renamed `burnrate-action`. Examples below use the current name.
 
 ## Why it matters for Stellar
 
@@ -43,7 +40,7 @@ It wraps the [`burnrate` CLI](https://github.com/burnrate667/burnrate-cli).
      - uses: actions/checkout@v4
        with:
          persist-credentials: false
-     - uses: burnrate667/ballast-action@main
+     - uses: burnrate667/burnrate-action@main
        with:
          test-command: cargo test
          thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
@@ -122,7 +119,7 @@ This action takes part in the [Stellar Wave](https://www.drips.network/wave/stel
 Pick an issue labelled `Stellar Wave`, comment to be assigned, and read [CONTRIBUTING.md](CONTRIBUTING.md).
 The planned issues are in [docs/wave-issues.md](docs/wave-issues.md).
 
-[![Contributors](https://contrib.rocks/image?repo=burnrate667/ballast-action)](https://github.com/burnrate667/ballast-action/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=burnrate667/burnrate-action)](https://github.com/burnrate667/burnrate-action/graphs/contributors)
 
 ## License
 

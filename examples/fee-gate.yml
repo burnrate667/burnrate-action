@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: burnrate667/ballast-action@main # pin a commit SHA in real use
+      - uses: burnrate667/burnrate-action@main # pin a commit SHA in real use
         with:
           test-command: cargo test --locked
           thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
@@ -37,7 +37,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
-      - uses: burnrate667/ballast-action@main # pin a commit SHA in real use
+      - uses: burnrate667/burnrate-action@main # pin a commit SHA in real use
         with:
           test-command: cargo test --locked
           thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
