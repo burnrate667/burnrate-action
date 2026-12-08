@@ -39,7 +39,7 @@ inputs:
     required: false
     default: "false"
   burnrate-install:
-    description: "How to get the burnrate binary: 'cargo' installs from burnrate-source, 'path' uses burnrate already on PATH."
+    description: "How to get the burnrate binary: 'release' downloads a prebuilt release binary and verifies SHA256SUMS, 'cargo' installs from burnrate-source, 'path' uses burnrate already on PATH."
     required: false
     default: "cargo"
   burnrate-source:
