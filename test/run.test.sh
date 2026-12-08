@@ -49,7 +49,6 @@ check "tests receive an absolute BURNRATE_DIR" \
   "$(TEST_CMD="[ \"\$BURNRATE_DIR\" = \"\$(pwd)/m\" ]" run)" 0
 check "test commands do not inherit publishing credentials" \
   "$(GH_TOKEN=fixture GITHUB_TOKEN=fixture TEST_CMD="[ -z \"\${GH_TOKEN:-}\${GITHUB_TOKEN:-}\" ]" run)" 0
-exit $fail
 
 # --- Release binary installation & SHA-256 verification tests ---
 mkdir -p "$tmp/release_srv" "$tmp/fake_curl_bin" "$tmp/pkg"
@@ -103,3 +102,4 @@ check "unsupported burnrate-install mode fails cleanly" "$(
     BURNRATE_BASELINE=baseline.json BURNRATE_MEASUREMENTS=m BURNRATE_THRESHOLDS="cpu:+5%" \
     BURNRATE_COMMENT=false bash "$here/scripts/run.sh" >/dev/null 2>&1 ); echo $?
 )" 2
+exit $fail
