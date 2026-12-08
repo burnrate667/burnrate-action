@@ -17,8 +17,10 @@ jobs:
         run: |
           bash -n scripts/run.sh
           bash -n test/run.test.sh
+          bash -n scripts/create-issues.sh
+          bash scripts/create-issues.sh --dry-run
       - name: Lint shell scripts
-        run: shellcheck scripts/run.sh test/run.test.sh
+        run: shellcheck scripts/run.sh scripts/create-issues.sh test/run.test.sh
       - name: Check that the YAML files parse
         run: |
           python3 -c 'import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' \
@@ -44,3 +46,70 @@ jobs:
         run: |
           test "$REGRESSED" = false
           grep -Fx '# Smoke test report' "$REPORT"
+
+  # Runs the action with the real CLI on the CLI repository's example contract:
+  # once with no baseline, once unchanged (must pass) and once with the
+  # example's deliberate regression (must fail with regressed=true).
+  # Needs burnrate667/burnrate-cli to be readable by this workflow (public).
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: action
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: burnrate667/burnrate-cli
+          path: cli
+          persist-credentials: false
+      - name: Install the CLI and record without a baseline
+        id: first
+        uses: ./action
+        with:
+          working-directory: cli
+          burnrate-source: ${{ github.server_url }}/burnrate667/burnrate-cli
+          burnrate-ref: main
+          test-command: cargo test --locked -p burnrate-example-token
+          baseline: .burnrate/e2e-baseline.json
+          comment: 'false'
+      - name: Store a baseline from the recorded measurements
+        working-directory: cli
+        env:
+          FIRST: ${{ steps.first.outputs.regressed }}
+        run: |
+          test "$FIRST" = false
+          burnrate baseline --from target/burnrate --out .burnrate/e2e-baseline.json
+      - name: Unchanged code passes
+        id: same
+        uses: ./action
+        with:
+          working-directory: cli
+          burnrate-install: path
+          test-command: cargo test --locked -p burnrate-example-token
+          baseline: .burnrate/e2e-baseline.json
+          thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
+          comment: 'false'
+      - name: The deliberate regression fails
+        id: regression
+        continue-on-error: true
+        uses: ./action
+        with:
+          working-directory: cli
+          burnrate-install: path
+          test-command: cargo test --locked -p burnrate-example-token --features regression
+          baseline: .burnrate/e2e-baseline.json
+          thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
+          comment: 'false'
+      - name: Verify the outcomes
+        env:
+          SAME: ${{ steps.same.outputs.regressed }}
+          REGRESSED: ${{ steps.regression.outputs.regressed }}
+          OUTCOME: ${{ steps.regression.outcome }}
+          REPORT: ${{ steps.regression.outputs.report-path }}
+        run: |
+          set -eux
+          test "$SAME" = false
+          test "$REGRESSED" = true
+          test "$OUTCOME" = failure
+          grep -F 'token_transfer' "$REPORT"
