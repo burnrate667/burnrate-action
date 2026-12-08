@@ -6,7 +6,7 @@
 **Fail a pull request when a Soroban contract change makes calls more expensive.**
 
 [Burnrate CLI](https://github.com/burnrate667/burnrate-cli) ·
-[Documentation](https://github.com/burnrate667/burnrate-cli/blob/main/docs/README.md) ·
+[Documentation](https://joseph-6.gitbook.io/burnrate-documentation/) ·
 [Wave issues](docs/wave-issues.md)
 
 ## Why it matters for Stellar
