@@ -1,4 +1,8 @@
 # Copy to .github/workflows/fee-gate.yml in your contract repository.
+#
+# Two jobs, so that code from a pull request never runs with a write token:
+# - `gate` runs on pull requests with read-only contents and comments on the PR.
+# - `refresh-baseline` runs on pushes to main and may open a baseline PR.
 name: Fee gate
 
 on:
@@ -7,16 +11,35 @@ on:
     branches: [main]
 
 permissions:
-  contents: write # only needed for update-baseline; use "read" otherwise
-  pull-requests: write
+  contents: read
 
 jobs:
-  burnrate:
+  gate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: burnrate667/ballast-action@main # pin a commit SHA in real use
+        with:
+          test-command: cargo test --locked
+          thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
+
+  refresh-baseline:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: burnrate667/ballast-action@main # pin a commit SHA in real use
         with:
-          test-command: cargo test
+          test-command: cargo test --locked
           thresholds: "cpu:+5%,fee:+10%,write_bytes:+0"
+          comment: 'false'
           update-baseline: true
