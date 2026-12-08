@@ -82,6 +82,9 @@ The report is also written to the job summary.
 
 - A missing baseline does not fail the job; it only logs how to create one.
 - Stale `*.json` files in the measurements directory are deleted before the tests run.
+- Sticky pull request comments (`<!-- burnrate-report -->`) only update comments authored by the
+  token's own user, skip posting with a warning if comment lookup fails, and truncate reports over
+  GitHub's 65,536-character limit with a note pointing to the workflow job summary.
 - `update-baseline` needs `contents: write`, `pull-requests: write` and the repository setting that
   lets Actions create pull requests. It force-pushes the branch `burnrate/update-baseline`.
 

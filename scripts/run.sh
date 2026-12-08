@@ -53,15 +53,35 @@ regressed=false; [ "$status" -eq 1 ] && regressed=true
 
 # 4. Sticky pull request comment.
 if [ "${BURNRATE_COMMENT:-true}" = "true" ] && [ -n "${BURNRATE_PR_NUMBER:-}" ]; then
+  max_len="${BURNRATE_COMMENT_MAX_LEN:-65536}"
   body="$(printf '%s\n%s' "${MARKER}" "$(cat "${REPORT}")")"
-  existing="$(gh api "repos/${BURNRATE_REPOSITORY}/issues/${BURNRATE_PR_NUMBER}/comments" --paginate \
-    --jq "[.[] | select(.body | startswith(\"${MARKER}\"))][0].id // empty" 2>/dev/null || true)"
-  if [ -n "${existing}" ]; then
-    gh api -X PATCH "repos/${BURNRATE_REPOSITORY}/issues/comments/${existing}" -f body="${body}" >/dev/null \
-      || log "warning: could not update PR comment"
+  if [ "${#body}" -gt "${max_len}" ]; then
+    trunc_note=$'\n\n---\n_Report truncated to fit GitHub comment limit. See the workflow job summary for the full report._'
+    keep_len=$((max_len - ${#trunc_note}))
+    if [ "${keep_len}" -lt 0 ]; then keep_len=0; fi
+    body="${body:0:${keep_len}}${trunc_note}"
+  fi
+  actor_login=""
+  if actor_login="$(gh api user --jq '.login // empty' 2>/dev/null)"; then
+    :
   else
-    gh api -X POST "repos/${BURNRATE_REPOSITORY}/issues/${BURNRATE_PR_NUMBER}/comments" -f body="${body}" >/dev/null \
-      || log "warning: could not create PR comment"
+    actor_login=""
+  fi
+  if [ -n "${actor_login}" ]; then
+    jq_filter="[.[] | select((.body // \"\") | startswith(\"${MARKER}\")) | select((.user.login // \"\") == \"${actor_login}\")][0].id // empty"
+  else
+    jq_filter="[.[] | select((.body // \"\") | startswith(\"${MARKER}\")) | select((.user.login // \"\") == \"github-actions[bot]\")][0].id // empty"
+  fi
+  if existing="$(gh api "repos/${BURNRATE_REPOSITORY}/issues/${BURNRATE_PR_NUMBER}/comments" --paginate --jq "${jq_filter}" 2>/dev/null)"; then
+    if [ -n "${existing}" ]; then
+      gh api -X PATCH "repos/${BURNRATE_REPOSITORY}/issues/comments/${existing}" -f body="${body}" >/dev/null \
+        || log "warning: could not update PR comment"
+    else
+      gh api -X POST "repos/${BURNRATE_REPOSITORY}/issues/${BURNRATE_PR_NUMBER}/comments" -f body="${body}" >/dev/null \
+        || log "warning: could not create PR comment"
+    fi
+  else
+    log "warning: could not list existing PR comments; skipping comment update"
   fi
 fi
 
