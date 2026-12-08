@@ -88,7 +88,7 @@ The report is also written to the job summary.
 ## Compatibility
 
 Works with whatever the installed `burnrate` version supports (currently `soroban-sdk` 30.x).
-Written for `ubuntu-latest`.
+Tested on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Git Bash).
 
 ## Current limitations
 
