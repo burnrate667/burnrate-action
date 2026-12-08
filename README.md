@@ -61,7 +61,7 @@ pin a commit SHA rather than `@main` for reproducible builds.
 | `fail-on-missing` | `false` | Fail when a baseline scenario was not measured. |
 | `comment` | `true` | Create or update one pull request comment. |
 | `update-baseline` | `false` | On pushes to the default branch, open a pull request with a new baseline. |
-| `burnrate-install` | `cargo` | `cargo` builds the CLI from source, `path` uses a `burnrate` already on `PATH`. |
+| `burnrate-install` | `cargo` | `release` downloads a prebuilt binary and verifies `SHA256SUMS`, `cargo` builds from source, `path` uses a `burnrate` already on `PATH`. |
 | `burnrate-source` | CLI repository URL | Git URL for `cargo install --git`. |
 | `burnrate-ref` | `main` | Branch, tag or commit to install. |
 | `github-token` | `github.token` | Token for comments and baseline pull requests. |

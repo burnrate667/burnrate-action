@@ -10,13 +10,113 @@ OUT="${GITHUB_OUTPUT:-/dev/null}"
 log() { echo "burnrate-action: $*"; }
 
 # 1. Install the CLI.
-if [ "${BURNRATE_INSTALL:-cargo}" = "cargo" ]; then
-  log "installing burnrate from ${BURNRATE_SOURCE} (${BURNRATE_REF})"
-  cargo install --locked --git "${BURNRATE_SOURCE}" --rev "${BURNRATE_REF}" burnrate-cli 2>/dev/null \
-    || cargo install --locked --git "${BURNRATE_SOURCE}" --branch "${BURNRATE_REF}" burnrate-cli 2>/dev/null \
-    || cargo install --locked --git "${BURNRATE_SOURCE}" --tag "${BURNRATE_REF}" burnrate-cli \
-    || { log "could not install burnrate"; exit 2; }
-fi
+detect_target() {
+  if [ -n "${BURNRATE_TARGET:-}" ]; then
+    echo "${BURNRATE_TARGET}"
+    return 0
+  fi
+  local os arch
+  os="$(uname -s 2>/dev/null || echo unknown)"
+  arch="$(uname -m 2>/dev/null || echo unknown)"
+  case "${os}:${arch}" in
+    Linux:x86_64) echo "x86_64-unknown-linux-gnu" ;;
+    Linux:aarch64|Linux:arm64) echo "aarch64-unknown-linux-gnu" ;;
+    Darwin:x86_64) echo "x86_64-apple-darwin" ;;
+    Darwin:arm64|Darwin:aarch64) echo "aarch64-apple-darwin" ;;
+    MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64|Windows_NT:x86_64) echo "x86_64-pc-windows-msvc" ;;
+    *)
+      log "unsupported runner platform for release binary: ${os}/${arch} (use burnrate-install: cargo as fallback)"
+      return 1
+      ;;
+  esac
+}
+
+compute_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    log "neither sha256sum nor shasum is available to verify release checksum"
+    return 1
+  fi
+}
+
+install_release() {
+  local target ext asset base_url dl_dir sums_file archive_file expected actual bin_dir
+  target="$(detect_target)" || exit 2
+  case "${target}" in
+    *windows*) ext="zip" ;;
+    *) ext="tar.gz" ;;
+  esac
+  asset="burnrate-${target}.${ext}"
+
+  if [ -n "${BURNRATE_RELEASE_BASE_URL:-}" ]; then
+    base_url="${BURNRATE_RELEASE_BASE_URL%/}"
+  else
+    local repo_url="${BURNRATE_SOURCE:-https://github.com/burnrate667/burnrate-cli}"
+    repo_url="${repo_url%.git}"
+    repo_url="${repo_url%/}"
+    if [ -z "${BURNRATE_REF:-}" ] || [ "${BURNRATE_REF}" = "main" ] || [ "${BURNRATE_REF}" = "latest" ]; then
+      base_url="${repo_url}/releases/latest/download"
+    else
+      base_url="${repo_url}/releases/download/${BURNRATE_REF}"
+    fi
+  fi
+
+  dl_dir="$(mktemp -d)"
+  sums_file="${dl_dir}/SHA256SUMS"
+  archive_file="${dl_dir}/${asset}"
+  bin_dir="${RUNNER_TEMP:-${dl_dir}}/burnrate-bin"
+  mkdir -p "${bin_dir}"
+
+  log "downloading release asset ${asset} from ${base_url}"
+  curl -fsSL "${base_url}/SHA256SUMS" -o "${sums_file}" \
+    || { log "failed to download SHA256SUMS from ${base_url}/SHA256SUMS"; rm -rf "${dl_dir}"; exit 2; }
+  curl -fsSL "${base_url}/${asset}" -o "${archive_file}" \
+    || { log "failed to download release asset ${base_url}/${asset}"; rm -rf "${dl_dir}"; exit 2; }
+
+  expected="$(awk -v f="${asset}" '$2 == f || $2 == ("*" f) || $2 == ("./" f) { print $1; exit }' "${sums_file}")"
+  if [ -z "${expected}" ]; then
+    log "checksum verification failed: ${asset} not found in SHA256SUMS"
+    rm -rf "${dl_dir}"
+    exit 2
+  fi
+  actual="$(compute_sha256 "${archive_file}")" || { rm -rf "${dl_dir}"; exit 2; }
+  if [ "${actual}" != "${expected}" ]; then
+    log "checksum mismatch for ${asset}: expected ${expected}, got ${actual}"
+    rm -rf "${dl_dir}"
+    exit 2
+  fi
+
+  if [ "${ext}" = "zip" ]; then
+    unzip -qo "${archive_file}" -d "${bin_dir}" || { log "failed to extract ${asset}"; rm -rf "${dl_dir}"; exit 2; }
+  else
+    tar -xzf "${archive_file}" -C "${bin_dir}" || { log "failed to extract ${asset}"; rm -rf "${dl_dir}"; exit 2; }
+  fi
+  chmod +x "${bin_dir}/burnrate" 2>/dev/null || true
+  export PATH="${bin_dir}:${PATH}"
+  rm -rf "${dl_dir}"
+}
+
+case "${BURNRATE_INSTALL:-cargo}" in
+  cargo)
+    log "installing burnrate from ${BURNRATE_SOURCE} (${BURNRATE_REF})"
+    cargo install --locked --git "${BURNRATE_SOURCE}" --rev "${BURNRATE_REF}" burnrate-cli 2>/dev/null \
+      || cargo install --locked --git "${BURNRATE_SOURCE}" --branch "${BURNRATE_REF}" burnrate-cli 2>/dev/null \
+      || cargo install --locked --git "${BURNRATE_SOURCE}" --tag "${BURNRATE_REF}" burnrate-cli \
+      || { log "could not install burnrate"; exit 2; }
+    ;;
+  release)
+    install_release
+    ;;
+  path)
+    ;;
+  *)
+    log "unsupported burnrate-install mode: ${BURNRATE_INSTALL} (expected 'cargo', 'release', or 'path')"
+    exit 2
+    ;;
+esac
 command -v burnrate >/dev/null || { log "burnrate is not on PATH"; exit 2; }
 
 # 2. Run the tests that record measurements.
