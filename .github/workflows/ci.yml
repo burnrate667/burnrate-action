@@ -51,6 +51,24 @@ jobs:
   # once with no baseline, once unchanged (must pass) and once with the
   # example's deliberate regression (must fail with regressed=true).
   # Needs burnrate667/burnrate-cli to be readable by this workflow (public).
+
+  test-matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        shell: bash
+        run: |
+          bash -n scripts/run.sh
+          bash -n test/run.test.sh
+      - name: Test the gate script
+        shell: bash
+        run: bash test/run.test.sh
+
   end-to-end:
     runs-on: ubuntu-latest
     steps:

@@ -49,4 +49,14 @@ check "tests receive an absolute BURNRATE_DIR" \
   "$(TEST_CMD="[ \"\$BURNRATE_DIR\" = \"\$(pwd)/m\" ]" run)" 0
 check "test commands do not inherit publishing credentials" \
   "$(GH_TOKEN=fixture GITHUB_TOKEN=fixture TEST_CMD="[ -z \"\${GH_TOKEN:-}\${GITHUB_TOKEN:-}\" ]" run)" 0
+
+# Verify C:-style Windows absolute path is preserved without prepending pwd
+check "Windows drive-letter BURNRATE_MEASUREMENTS path preserved" \
+  "$( ( cd "$tmp/work" && PATH="$tmp/bin:$PATH" \
+    BURNRATE_INSTALL=path BURNRATE_TEST_COMMAND='[ "$BURNRATE_DIR" = "C:/burnrate/m" ]' \
+    BURNRATE_BASELINE=missing.json BURNRATE_MEASUREMENTS="C:/burnrate/m" \
+    BURNRATE_THRESHOLDS="cpu:+5%" BURNRATE_COMMENT=false \
+    BURNRATE_REPORT_PATH="$tmp/report.md" GITHUB_OUTPUT="$tmp/out" \
+    bash "$here/scripts/run.sh" >/dev/null 2>&1 ); echo $? )" 0
+
 exit $fail
