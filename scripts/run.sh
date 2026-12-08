@@ -73,18 +73,30 @@ if [ "${BURNRATE_UPDATE_BASELINE:-false}" = "true" ] \
     || { log "could not refresh baseline"; exit 2; }
   if ! git diff --quiet -- "${BURNRATE_BASELINE}"; then
     branch="burnrate/update-baseline"
+    orig_ref="$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)" || exit 2
     expected="$(git ls-remote --heads origin "refs/heads/${branch}")" || exit 2
     expected="${expected%%$'\t'*}"
-    git checkout -B "${branch}" || exit 2
-    git --literal-pathspecs add -- "${BURNRATE_BASELINE}" || exit 2
-    git -c user.name='github-actions[bot]' \
-      -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-      commit -m "chore: update burnrate baseline" || exit 2
-    git push --force-with-lease="refs/heads/${branch}:${expected}" origin "${branch}" || exit 2
-    gh pr create --base "${BURNRATE_REF_NAME}" --head "${branch}" \
-      --title "chore: update burnrate baseline" \
-      --body "Automated baseline refresh from Burnrate." 2>/dev/null \
-      || log "baseline PR already exists or could not be created"
+    update_rc=0
+    if git checkout -B "${branch}" \
+      && git --literal-pathspecs add -- "${BURNRATE_BASELINE}" \
+      && git -c user.name='github-actions[bot]' \
+        -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+        commit -m "chore: update burnrate baseline" \
+      && git push --force-with-lease="refs/heads/${branch}:${expected}" origin "${branch}"; then
+      existing_pr="$(gh pr list --base "${BURNRATE_REF_NAME}" --head "${branch}" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)"
+      if [ -n "${existing_pr}" ]; then
+        log "baseline PR #${existing_pr} already open; updated branch ${branch}"
+      else
+        gh pr create --base "${BURNRATE_REF_NAME}" --head "${branch}" \
+          --title "chore: update burnrate baseline" \
+          --body "Automated baseline refresh from Burnrate." 2>/dev/null \
+          || log "baseline PR already exists or could not be created"
+      fi
+    else
+      update_rc=2
+    fi
+    git checkout --quiet "${orig_ref}" || exit 2
+    [ "${update_rc}" -eq 0 ] || exit "${update_rc}"
   else
     log "baseline unchanged"
   fi

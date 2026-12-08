@@ -83,7 +83,10 @@ The report is also written to the job summary.
 - A missing baseline does not fail the job; it only logs how to create one.
 - Stale `*.json` files in the measurements directory are deleted before the tests run.
 - `update-baseline` needs `contents: write`, `pull-requests: write` and the repository setting that
-  lets Actions create pull requests. It force-pushes the branch `burnrate/update-baseline`.
+  lets Actions create pull requests. It force-pushes the branch `burnrate/update-baseline` and
+  restores the original checked-out ref afterwards. If the push itself contains a regression,
+  the baseline refresh PR is still opened/updated for review while the action exits non-zero
+  (`regressed=true`) so the regression remains visible in CI.
 
 ## Compatibility
 
